@@ -6,7 +6,8 @@
 --   * Staff sign in with Supabase Auth. Row-level security limits every staff
 --     query to the tenants they are a member of.
 
-create extension if not exists pgcrypto;
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
 
 -- ---------------------------------------------------------------- tenants
 create table public.tenants (
@@ -15,7 +16,7 @@ create table public.tenants (
   name          text not null check (char_length(name) between 1 and 80),
   counter_label text not null default '' check (char_length(counter_label) <= 40),
   -- Random code printed on the counter poster. Rotating it retires old posters.
-  poster_code   text not null unique default encode(gen_random_bytes(12), 'hex'),
+  poster_code   text not null unique default encode(extensions.gen_random_bytes(12), 'hex'),
   -- Ready for per-tenant subscriptions later.
   plan          text not null default 'free' check (plan in ('free', 'pro')),
   is_active     boolean not null default true,
@@ -204,7 +205,7 @@ begin
                   where tenant_id = p_tenant and user_id = auth.uid() and role = 'owner') then
     raise exception 'not allowed' using errcode = '42501';
   end if;
-  update tenants set poster_code = encode(gen_random_bytes(12), 'hex')
+  update tenants set poster_code = encode(extensions.gen_random_bytes(12), 'hex')
    where id = p_tenant returning poster_code into v_code;
   return v_code;
 end;
