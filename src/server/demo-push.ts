@@ -32,6 +32,30 @@ export function demoConfigured(): boolean {
   return Boolean(process.env[VAPID_PUBLIC] && process.env.VAPID_PRIVATE_KEY);
 }
 
+export type Sub = z.infer<typeof demoRequestSchema>["subscription"];
+export const subscriptionSchema = demoRequestSchema.shape.subscription;
+
+/** Low-level send used by both demos. Returns false if the push service refused. */
+export async function pushTo(sub: Sub, payload: Record<string, unknown>): Promise<boolean> {
+  try {
+    await sendNotification(sub, JSON.stringify(payload), {
+      TTL: 3600,
+      urgency: "high",
+      timeout: 10_000,
+      vapidDetails: {
+        subject: process.env.VAPID_SUBJECT || "https://nowtie.sookma.works",
+        publicKey: process.env[VAPID_PUBLIC]!,
+        privateKey: process.env.VAPID_PRIVATE_KEY!,
+      },
+    });
+    return true;
+  } catch (err) {
+    const status = err instanceof WebPushError ? err.statusCode : 0;
+    console.error("push failed", status, (err as Error).message);
+    return false;
+  }
+}
+
 export async function sendDemoPush(input: z.infer<typeof demoRequestSchema>): Promise<void> {
   const payload = {
     title: `Pesanan ${input.number} siap!`,
@@ -66,5 +90,5 @@ export function demoRateOk(key: string): boolean {
     return true;
   }
   h.n++;
-  return h.n <= 5;
+  return h.n <= 30;
 }

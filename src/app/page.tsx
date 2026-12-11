@@ -10,8 +10,11 @@ export default function Home() {
         Pelanggan scan QR di konter, lalu dapat notifikasi saat pesanannya siap. Tanpa aplikasi, tanpa daftar.
       </p>
       <p className="note">Punya pesanan? Scan QR yang ada di konter toko.</p>
-      <Link className="btn btn-amber" href="/demo">
-        Coba demo di HP ini
+      <Link className="btn btn-amber" href="/demo/kasir">
+        Demo: buka layar kasir
+      </Link>
+      <Link className="btn btn-ghost" href="/demo">
+        Demo satu HP
       </Link>
       <Link className="btn btn-ghost" href="/staff/login">
         Masuk sebagai staf toko

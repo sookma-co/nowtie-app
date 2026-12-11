@@ -2,6 +2,13 @@
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
+const SAFE_URL = /^\/demo(\/kasir)?(\?ready=[A-Z0-9]{1,8})?$/;
+
+async function tellPages(message) {
+  const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  for (const w of wins) w.postMessage({ source: "nowtie", ...message });
+}
+
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -10,17 +17,30 @@ self.addEventListener("push", (event) => {
     data = {};
   }
   const title = data.title || "Pesanan kamu siap!";
+  const isCashier = data.kind === "joined";
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body: data.body || "Silakan ambil di konter.",
-      tag: data.tag || "nowtie",
-      renotify: true,
-      requireInteraction: true,
-      icon: "/icon-192.png",
-      badge: "/badge-96.png",
-      vibrate: [300, 120, 300, 120, 300],
-      data: { tid: data.tid || null, url: typeof data.url === "string" && /^\/demo(\?ready=[A-Z0-9]{1,8})?$/.test(data.url) ? data.url : null },
-    }),
+    (async () => {
+      // Demo cashier: keep the customer's sealed subscription so the board can use it.
+      if (isCashier && typeof data.n === "string" && typeof data.c === "string") {
+        const cache = await caches.open("nowtie-kasir-inbox");
+        await cache.put("/__inbox/" + data.n, new Response(JSON.stringify({ n: data.n, c: data.c })));
+      }
+      await tellPages({ kind: data.kind || "ready", n: data.n || null });
+      await self.registration.showNotification(title, {
+        body: data.body || "Silakan ambil di konter.",
+        tag: data.tag || "nowtie",
+        renotify: !isCashier,
+        silent: Boolean(data.silent),
+        requireInteraction: !isCashier,
+        icon: "/icon-192.png",
+        badge: "/badge-96.png",
+        vibrate: isCashier ? undefined : [300, 120, 300, 120, 300],
+        data: {
+          tid: data.tid || null,
+          url: isCashier ? "/demo/kasir" : typeof data.url === "string" && SAFE_URL.test(data.url) ? data.url : null,
+        },
+      });
+    })(),
   );
 });
 
@@ -49,7 +69,6 @@ self.addEventListener("notificationclick", (event) => {
       for (const w of wins) {
         const u = new URL(w.url);
         if (u.pathname + u.search === target && "focus" in w) return w.focus();
-        if (d.url && u.pathname === "/demo" && "navigate" in w) return w.navigate(target).then((c) => c && c.focus());
       }
       return self.clients.openWindow(target);
     })(),
