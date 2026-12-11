@@ -10,7 +10,7 @@ export default function Home() {
         Pelanggan scan QR di konter, lalu dapat notifikasi saat pesanannya siap. Tanpa aplikasi, tanpa daftar.
       </p>
       <p className="note">Punya pesanan? Scan QR yang ada di konter toko.</p>
-      <Link className="btn" href="/staff">
+      <Link className="btn" href="/staff/login">
         Masuk sebagai staf toko
       </Link>
     </main>

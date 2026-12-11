@@ -16,6 +16,12 @@ const schema = z.object({
   APP_URL: z.string().url(),
 });
 
+/** Names of settings that are missing or malformed. Never returns values. */
+export function envProblems(): string[] {
+  const parsed = schema.safeParse(process.env);
+  return parsed.success ? [] : [...new Set(parsed.error.issues.map((i) => i.path.join(".")))];
+}
+
 let cached: z.infer<typeof schema> | null = null;
 
 export function env() {
