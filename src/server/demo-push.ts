@@ -1,6 +1,7 @@
 import "server-only";
 import { sendNotification, WebPushError } from "web-push";
 import { z } from "zod";
+import { createECDH } from "node:crypto";
 
 /**
  * Demo mode: no database. The phone sends its own push subscription and we
@@ -35,8 +36,19 @@ export function demoConfigured(): boolean {
 export type Sub = z.infer<typeof demoRequestSchema>["subscription"];
 export const subscriptionSchema = demoRequestSchema.shape.subscription;
 
-/** Low-level send used by both demos. Returns false if the push service refused. */
-export async function pushTo(sub: Sub, payload: Record<string, unknown>): Promise<boolean> {
+/** True when the VAPID private key really belongs to the public key the phones use. */
+export function vapidKeysMatch(): boolean {
+  try {
+    const ecdh = createECDH("prime256v1");
+    ecdh.setPrivateKey(Buffer.from(process.env.VAPID_PRIVATE_KEY ?? "", "base64url"));
+    return ecdh.getPublicKey().toString("base64url") === (process.env[VAPID_PUBLIC] ?? "").trim();
+  } catch {
+    return false;
+  }
+}
+
+/** Low-level send used by both demos. Returns 0 on success, else the push service status (or -1). */
+export async function pushStatus(sub: Sub, payload: Record<string, unknown>): Promise<number> {
   try {
     await sendNotification(sub, JSON.stringify(payload), {
       TTL: 3600,
@@ -48,12 +60,16 @@ export async function pushTo(sub: Sub, payload: Record<string, unknown>): Promis
         privateKey: process.env.VAPID_PRIVATE_KEY!,
       },
     });
-    return true;
+    return 0;
   } catch (err) {
-    const status = err instanceof WebPushError ? err.statusCode : 0;
-    console.error("push failed", status, (err as Error).message);
-    return false;
+    const status = err instanceof WebPushError ? err.statusCode : -1;
+    console.error("push failed", status, (err as Error).message, err instanceof WebPushError ? err.body : "");
+    return status;
   }
+}
+
+export async function pushTo(sub: Sub, payload: Record<string, unknown>): Promise<boolean> {
+  return (await pushStatus(sub, payload)) === 0;
 }
 
 export async function sendDemoPush(input: z.infer<typeof demoRequestSchema>): Promise<void> {

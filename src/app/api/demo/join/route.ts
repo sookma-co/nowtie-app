@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { bad, readDemoJson } from "@/server/demo-api";
-import { pushTo, subscriptionSchema, type Sub } from "@/server/demo-push";
+import { pushStatus, subscriptionSchema, type Sub } from "@/server/demo-push";
 import { seal, unseal } from "@/server/demo-crypto";
 
 const schema = z.object({ token: z.string().max(3000), sub: subscriptionSchema });
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   if (!order) return NextResponse.json({ error: "expired" }, { status: 410 });
 
   const customerToken = seal({ n: order.n, s: parsed.data.sub });
-  const delivered = await pushTo(order.c, {
+  const status = await pushStatus(order.c, {
     kind: "joined",
     n: order.n,
     c: customerToken,
@@ -28,5 +28,8 @@ export async function POST(req: Request) {
     tag: `kasir-${order.n}`,
     silent: true,
   });
-  return NextResponse.json({ ok: delivered }, { status: delivered ? 200 : 502 });
+  if (status === 0) return NextResponse.json({ ok: true });
+  // 404/410: the cashier phone's notification permission or data was reset.
+  const reason = status === 404 || status === 410 ? "cashier-gone" : status === 403 ? "key-mismatch" : "push-failed";
+  return NextResponse.json({ ok: false, reason, status }, { status: 502 });
 }

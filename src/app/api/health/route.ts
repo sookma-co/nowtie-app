@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { envProblems } from "@/server/env";
 import { adminDb } from "@/server/supabase/admin";
+import { demoConfigured, vapidKeysMatch } from "@/server/demo-push";
 
 /**
  * Setup check for the owner: lists missing setting NAMES (never values) and
@@ -14,7 +15,12 @@ export async function GET() {
     database = error ? `error: ${error.message}` : "ok";
   }
   return NextResponse.json(
-    { ok: missing.length === 0 && database === "ok", missingOrInvalidSettings: missing, database },
+    {
+      ok: missing.length === 0 && database === "ok",
+      demo: demoConfigured() ? (vapidKeysMatch() ? "ok" : "VAPID keys do not match each other") : "VAPID keys missing",
+      missingOrInvalidSettings: missing,
+      database,
+    },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

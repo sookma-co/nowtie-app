@@ -36,7 +36,14 @@ export function CustomerDemo({ token, number, vapidPublicKey }: { token: string;
     }).catch(() => null);
     if (res?.ok) setJoined(true);
     else if (res?.status === 410) setProblem("QR ini sudah kedaluwarsa. Minta kasir buat QR baru.");
-    else setProblem("Belum tersambung ke kasir. Coba lagi.");
+    else {
+      const info = res ? await res.json().catch(() => ({})) : {};
+      setProblem(
+        info.reason === "cashier-gone"
+          ? "HP kasir sudah tidak menerima notifikasi. Minta kasir buka ulang layar kasir dan buat QR baru."
+          : `Belum tersambung ke kasir (${info.reason ?? "network"} ${info.status ?? ""}). Coba lagi.`,
+      );
+    }
   }
 
   if (ready) {

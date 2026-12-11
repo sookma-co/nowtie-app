@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { bad, readDemoJson } from "@/server/demo-api";
-import { pushTo, type Sub } from "@/server/demo-push";
+import { pushStatus, type Sub } from "@/server/demo-push";
 import { unseal } from "@/server/demo-crypto";
 
 const schema = z.object({ c: z.string().max(3000), kind: z.enum(["ready", "reminder"]) });
@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const customer = unseal<{ n: string; s: Sub }>(parsed.data.c);
   if (!customer) return NextResponse.json({ error: "expired" }, { status: 410 });
   const n = customer.n;
-  const ok = await pushTo(customer.s, {
+  const status = await pushStatus(customer.s, {
     kind: "ready",
     n,
     title: parsed.data.kind === "ready" ? `Pesanan ${n} siap!` : `Pengingat: pesanan ${n} sudah siap`,
@@ -23,5 +23,5 @@ export async function POST(req: Request) {
     tag: `order-${n}`,
     url: `/demo?ready=${n}`,
   });
-  return NextResponse.json({ ok }, { status: ok ? 200 : 502 });
+  return NextResponse.json({ ok: status === 0, status }, { status: status === 0 ? 200 : 502 });
 }
