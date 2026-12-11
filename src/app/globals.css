@@ -1,26 +1,41 @@
 @import "tailwindcss";
 
+/* Nowtie look: warm counter white, teal for action, amber for READY.
+   Big type, 48px+ tap targets, 16px minimum body text. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f4f1ea;
+  --card: #ffffff;
+  --ink: #1b1f1d;
+  --mute: #5b635f;
+  --line: #e3e6e4;
+  --teal: #0e7c6b;
+  --teal-soft: #ddf0ec;
+  --amber: #f2a23a;
+  --amber-soft: #fdebd0;
+  --red: #b3261e;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+html, body { background: var(--bg); color: var(--ink); }
+body { margin: 0; font: 16px/1.5 var(--font-inter), system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+.display { font-family: var(--font-grotesk), var(--font-inter), sans-serif; font-weight: 700; }
+.num { font-family: var(--font-grotesk), sans-serif; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+.screen { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; padding: 20px 22px 24px; gap: 14px; }
+.btn { min-height: 52px; border-radius: 14px; border: 0; background: var(--teal); color: #fff; font-weight: 600; font-size: 17px; width: 100%; display: inline-flex; gap: 8px; align-items: center; justify-content: center; cursor: pointer; padding: 0 16px; text-decoration: none; }
+.btn:disabled { opacity: 0.6; cursor: default; }
+.btn-ghost { background: var(--card); color: var(--ink); border: 1px solid #cbd2cf; }
+.btn-dark { background: var(--ink); }
+.btn-amber { background: var(--amber); color: var(--ink); }
+.btn-link { background: transparent; color: var(--mute); text-decoration: underline; min-height: 44px; border: 0; font-size: 15px; cursor: pointer; }
+.note { background: #f1f4f3; border-radius: 14px; padding: 12px 14px; font-size: 15px; margin: 0; }
+.field { min-height: 52px; border: 1px solid #cbd2cf; border-radius: 12px; padding: 0 14px; font-size: 18px; width: 100%; background: #fff; color: var(--ink); }
+.label { font-size: 14px; font-weight: 600; display: flex; flex-direction: column; gap: 6px; }
+.err { color: var(--red); font-size: 15px; margin: 0; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
 }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
