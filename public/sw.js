@@ -19,7 +19,7 @@ self.addEventListener("push", (event) => {
       icon: "/icon-192.png",
       badge: "/badge-96.png",
       vibrate: [300, 120, 300, 120, 300],
-      data: { tid: data.tid || null },
+      data: { tid: data.tid || null, url: typeof data.url === "string" && /^\/demo(\?ready=[A-Z0-9]{1,8})?$/.test(data.url) ? data.url : null },
     }),
   );
 });
@@ -43,10 +43,13 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil(
     (async () => {
-      const target = await urlForTicket(event.notification.data && event.notification.data.tid);
+      const d = event.notification.data || {};
+      const target = d.url || (await urlForTicket(d.tid));
       const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       for (const w of wins) {
-        if (new URL(w.url).pathname === target && "focus" in w) return w.focus();
+        const u = new URL(w.url);
+        if (u.pathname + u.search === target && "focus" in w) return w.focus();
+        if (d.url && u.pathname === "/demo" && "navigate" in w) return w.navigate(target).then((c) => c && c.focus());
       }
       return self.clients.openWindow(target);
     })(),
